@@ -3,25 +3,76 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #060609;
+  --surface: #0f0f11;
+  --surface-2: #19191e;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-bright: rgba(255, 255, 255, 0.13);
+  --text: #f2f2f2;
+  --muted: #6e6e7a;
+  --lime: #a3e635;
+  --safe: #22c55e;
+  --caution: #f59e0b;
+  --danger: #f43f5e;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-dm, 'DM Sans', sans-serif);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(163,230,53,0.04) 0%, transparent 55%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes scan {
+  0%   { top: 6%; opacity: 1; }
+  90%  { opacity: 1; }
+  100% { top: 94%; opacity: 0.3; }
+}
+
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  .font-display { font-family: var(--font-syne, 'Syne', sans-serif); }
+  .font-data    { font-family: var(--font-mono, 'JetBrains Mono', monospace); }
+  .font-body    { font-family: var(--font-dm, 'DM Sans', sans-serif); }
+
+  .animate-scan    { animation: scan 2.4s linear infinite alternate; }
+  .animate-blink   { animation: blink-cursor 1s step-end infinite; }
+  .animate-fade-up { animation: fade-up 0.35s ease-out both; }
+
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s infinite;
   }
+
+  .text-balance { text-wrap: balance; }
 }

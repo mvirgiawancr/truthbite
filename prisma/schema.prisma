@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String?
+  avatarUrl      String?
+  allergies      String[]
+  isDiabetic     Boolean  @default(false)
+  isHypertensive Boolean  @default(false)
+  dietType       String   @default("general")
+  calorieGoal    Int?
+  weightKg       Float?
+  activityLevel  String   @default("moderate")
+  scans          Scan[]
+  createdAt      DateTime @default(now())
+}
+
+model Scan {
+  id             String   @id @default(cuid())
+  userId         String
+  productName    String?
+  brand          String?
+  imageUrl       String?
+  zonkScore      Int
+  sugarGrams     Float
+  sugarSpoons    Int
+  sodiumMg       Float?
+  caloriesPer100 Float?
+  analysisJson   Json
+  warningTags    String[]
+  isComparison   Boolean  @default(false)
+  comparedWithId String?
+  isPublic       Boolean  @default(true)
+  burnItOffJson  Json?
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id])
+}
+
+model ProductLeaderboard {
+  id           String   @id @default(cuid())
+  productName  String
+  brand        String?
+  avgZonkScore Float
+  scanCount    Int
+  updatedAt    DateTime @updatedAt
+}
