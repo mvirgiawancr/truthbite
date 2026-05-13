@@ -1,4 +1,12 @@
 export type ZonkVerdict = 'AMAN' | 'WASPADA' | 'ZONK BANGET'
+export type SafetyLevel = 'SAFE' | 'MODERATE' | 'CAUTION' | 'DANGER'
+
+export interface Ingredient {
+  name: string
+  humanName: string
+  explanation: string
+  safetyLevel: SafetyLevel
+}
 export type WorthIt = 'YES' | 'NO' | 'MAYBE'
 export type ClaimVerdict = 'TRUE' | 'MISLEADING' | 'FALSE'
 
@@ -44,4 +52,5 @@ export interface AnalysisResult {
   burnItOff: BurnItOff
   winnerIfComparison: 'A' | 'B' | null
   confidenceScore: number
+  ingredients?: Ingredient[]
 }

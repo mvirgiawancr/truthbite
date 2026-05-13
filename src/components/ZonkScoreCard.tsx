@@ -12,6 +12,12 @@ import {
 import type { AnalysisResult } from '@/types/analysis'
 import ZonkMeter from './ZonkMeter'
 import SugarSpoons from './SugarSpoons'
+import PersonalAlertBanner from './PersonalAlertBanner'
+import IngredientTranslator from './IngredientTranslator'
+import BurnItOffSwipe from './BurnItOffSwipe'
+import { useHealthProfile } from '@/store/healthProfile'
+import { getPersonalAlerts } from '@/lib/alertSystem'
+import { useHapticAlert } from '@/hooks/useHapticAlert'
 
 interface Props {
   result: AnalysisResult
@@ -31,7 +37,6 @@ const CLAIM_STYLE = {
   'FALSE':      { color: '#f43f5e', bg: 'rgba(244,63,94,0.08)',  border: 'rgba(244,63,94,0.2)'  },
 } as const
 
-const WORTH_COLOR = { YES: '#22c55e', NO: '#f43f5e', MAYBE: '#f59e0b' } as const
 
 /* ── Icons ─────────────────────────────── */
 const IconChevron = () => (
@@ -167,8 +172,12 @@ function ExpandableSection({
 
 /* ── Main component ─────────────────────── */
 export default function ZonkScoreCard({ result, onReset }: Props) {
-  const vc      = VERDICT[result.zonkVerdict]
-  const cardRef = useRef<HTMLDivElement>(null)
+  const vc           = VERDICT[result.zonkVerdict]
+  const cardRef      = useRef<HTMLDivElement>(null)
+  const profile      = useHealthProfile()
+  const personalAlerts = getPersonalAlerts(result, profile)
+  const isCritical   = result.zonkScore > 60 || personalAlerts.some((a) => a.severity === 'danger')
+  useHapticAlert(isCritical)
 
   /* 3-D tilt */
   const rawX = useMotionValue(0)
@@ -290,6 +299,13 @@ export default function ZonkScoreCard({ result, onReset }: Props) {
         </motion.div>
       )}
 
+      {/* ── Personal alerts ──────────────── */}
+      {personalAlerts.length > 0 && (
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
+          <PersonalAlertBanner alerts={personalAlerts} />
+        </motion.div>
+      )}
+
       {/* ── Stats row ────────────────────── */}
       <motion.div
         className="rounded-2xl flex divide-x divide-white/5"
@@ -345,11 +361,18 @@ export default function ZonkScoreCard({ result, onReset }: Props) {
         />
       </motion.div>
 
-      {/* ── Expandable: Ringkasan Bahan ──── */}
-      <ExpandableSection label="Ringkasan Bahan" defaultOpen delay={0.55}>
-        <p className="text-sm leading-relaxed" style={{ color: 'var(--text)', fontFamily: 'var(--font-dm)' }}>
-          {result.ingredientsBrief}
-        </p>
+      {/* ── Expandable: Translator Bahan ─── */}
+      <ExpandableSection
+        label="Translator Bahan"
+        badge={result.ingredients?.length ?? 0}
+        accentColor="#a3e635"
+        defaultOpen
+        delay={0.55}
+      >
+        <IngredientTranslator
+          ingredients={result.ingredients ?? []}
+          fallbackText={result.ingredientsBrief}
+        />
       </ExpandableSection>
 
       {/* ── Expandable: Bahan Berbahaya ───── */}
@@ -435,54 +458,7 @@ export default function ZonkScoreCard({ result, onReset }: Props) {
         defaultOpen
         delay={0.7}
       >
-        <div
-          className="flex items-center gap-2 mb-2 text-sm font-bold"
-          style={{ color: WORTH_COLOR[result.burnItOff.worthIt], fontFamily: 'var(--font-syne)' }}
-        >
-          Worth it? {result.burnItOff.worthIt}
-        </div>
-        <p className="text-sm mb-3 leading-relaxed" style={{ color: 'var(--muted)', fontFamily: 'var(--font-dm)' }}>
-          {result.burnItOff.worthItReason}
-        </p>
-
-        {result.burnItOff.sugarSpikeWarning && (
-          <p
-            className="text-xs rounded-lg p-2.5 mb-3 leading-relaxed"
-            style={{
-              background: 'rgba(245,158,11,0.1)',
-              color: '#fcd34d',
-              border: '1px solid rgba(245,158,11,0.2)',
-              fontFamily: 'var(--font-dm)',
-            }}
-          >
-            ⚡ {result.burnItOff.sugarSpikeWarning}
-          </p>
-        )}
-
-        <div className="grid grid-cols-2 gap-2">
-          {result.burnItOff.exercises.map((ex, i) => (
-            <motion.div
-              key={i}
-              className="rounded-xl p-3 text-center cursor-default"
-              style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.07, type: 'spring', stiffness: 220 }}
-              whileHover={{ y: -3, boxShadow: '0 8px 24px rgba(163,230,53,0.12)', borderColor: 'rgba(163,230,53,0.3)' }}
-            >
-              <div className="text-2xl mb-1" aria-hidden="true">{ex.emoji}</div>
-              <p className="text-xs" style={{ color: 'var(--muted)', fontFamily: 'var(--font-dm)' }}>
-                {ex.name}
-              </p>
-              <p
-                className="font-semibold text-sm mt-0.5"
-                style={{ color: 'var(--text)', fontFamily: 'var(--font-mono)' }}
-              >
-                {ex.durationMinutes} mnt
-              </p>
-            </motion.div>
-          ))}
-        </div>
+        <BurnItOffSwipe data={result.burnItOff} />
       </ExpandableSection>
 
       {/* ── Reset ──────────────────────────── */}

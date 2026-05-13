@@ -17,6 +17,7 @@ Tugasmu:
 5. Identifikasi bahan berbahaya: pewarna buatan (Tartrazine, Sunset Yellow), pengawet (Sodium Benzoate, BHA/BHT), pemanis buatan.
 6. Beri skor kejujuran produk dari 0 (sangat jujur) hingga 100 (sangat menipu).
 7. Hitung offset olahraga: berdasarkan kalori per sajian, estimasi berapa menit olahraga umum (Jalan Kaki, Lari, Bersepeda, Renang) dibutuhkan untuk membakar kalori tersebut. Asumsikan dewasa 65kg. Tandai jika kalorinya "kosong" (gula/lemak tinggi, protein/serat rendah).
+8. Breakdown bahan: untuk setiap bahan utama yang terdeteksi, berikan nama teknis, padanan manusiawi dalam Bahasa Indonesia, penjelasan singkat dampaknya (1 kalimat), dan level keamanan (SAFE/MODERATE/CAUTION/DANGER).
 
 Return ONLY a valid JSON object. No markdown. No explanation outside JSON.
 
@@ -44,7 +45,10 @@ Return ONLY a valid JSON object. No markdown. No explanation outside JSON.
     ]
   },
   "winnerIfComparison": null,
-  "confidenceScore": number
+  "confidenceScore": number,
+  "ingredients": [
+    {"name": "nama teknis/kimia", "humanName": "nama ramah pengguna dalam Bahasa Indonesia", "explanation": "penjelasan 1 kalimat dalam Bahasa Indonesia", "safetyLevel": "SAFE | MODERATE | CAUTION | DANGER"}
+  ]
 }`
 
 export const MOCK_RESPONSE = {
@@ -80,5 +84,13 @@ export const MOCK_RESPONSE = {
     ]
   },
   winnerIfComparison: null,
-  confidenceScore: 91
+  confidenceScore: 91,
+  ingredients: [
+    { name: 'High Fructose Corn Syrup', humanName: 'Pemanis Jagung Tinggi Fruktosa', explanation: 'Pemanis cair murah yang memicu resistensi insulin lebih cepat dari gula biasa.', safetyLevel: 'DANGER' },
+    { name: 'Maltodextrin', humanName: 'Pati Termodifikasi', explanation: 'Karbohidrat olahan dengan indeks glikemik sangat tinggi, sering menyamar sebagai pengisi makanan.', safetyLevel: 'CAUTION' },
+    { name: 'Tartrazine (Yellow 5)', humanName: 'Pewarna Kuning Buatan', explanation: 'Pewarna sintetis yang dikaitkan dengan hiperaktif pada anak dan reaksi alergi.', safetyLevel: 'DANGER' },
+    { name: 'Sodium Benzoate', humanName: 'Pengawet Natrium Benzoat', explanation: 'Bereaksi dengan Vitamin C membentuk benzena, senyawa karsinogen potensial.', safetyLevel: 'DANGER' },
+    { name: 'Kalsium (Calcium)', humanName: 'Kalsium', explanation: 'Mineral esensial untuk tulang dan gigi, manfaat nyata tapi jumlahnya minor di produk ini.', safetyLevel: 'SAFE' },
+    { name: 'Susu Skim (Skim Milk)', humanName: 'Susu Tanpa Lemak', explanation: 'Sumber protein dan kalsium, namun mengandung laktosa yang kurang cocok untuk intoleransi.', safetyLevel: 'MODERATE' },
+  ]
 }
