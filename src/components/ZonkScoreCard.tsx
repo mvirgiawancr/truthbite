@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, useCallback } from 'react'
 import {
   motion,
   AnimatePresence,
@@ -15,6 +15,7 @@ import SugarSpoons from './SugarSpoons'
 import PersonalAlertBanner from './PersonalAlertBanner'
 import IngredientTranslator from './IngredientTranslator'
 import BurnItOffSwipe from './BurnItOffSwipe'
+import VoiceChat from './VoiceChat'
 import { useHealthProfile } from '@/store/healthProfile'
 import { getPersonalAlerts } from '@/lib/alertSystem'
 import { useHapticAlert } from '@/hooks/useHapticAlert'
@@ -51,6 +52,17 @@ const IconRefresh = () => (
     <path d="M3.51 15a9 9 0 1 0 .49-3.5" />
   </svg>
 )
+
+const IconShare = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="18" cy="5" r="3" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="19" r="3" />
+    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+  </svg>
+)
+
 
 /* ── StatCounter ────────────────────────── */
 function StatCounter({
@@ -177,7 +189,30 @@ export default function ZonkScoreCard({ result, onReset }: Props) {
   const profile      = useHealthProfile()
   const personalAlerts = getPersonalAlerts(result, profile)
   const isCritical   = result.zonkScore > 60 || personalAlerts.some((a) => a.severity === 'danger')
+  const [sharing, setSharing] = useState(false)
   useHapticAlert(isCritical)
+
+  const handleShare = useCallback(async () => {
+    setSharing(true)
+    try {
+      const { generateShareCard } = await import('@/lib/shareCard')
+      const dataUrl = await generateShareCard(result)
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        const blob = await fetch(dataUrl).then((r) => r.blob())
+        const file = new File([blob], `truthbite-${result.productName}.png`, { type: 'image/png' })
+        await navigator.share({ files: [file], title: `TruthBite: ${result.productName}` })
+      } else {
+        const a = document.createElement('a')
+        a.href = dataUrl
+        a.download = `truthbite-${result.productName.replace(/\s+/g, '-')}.png`
+        a.click()
+      }
+    } catch {
+      // user cancelled share or error — silent
+    } finally {
+      setSharing(false)
+    }
+  }, [result])
 
   /* 3-D tilt */
   const rawX = useMotionValue(0)
@@ -461,23 +496,61 @@ export default function ZonkScoreCard({ result, onReset }: Props) {
         <BurnItOffSwipe data={result.burnItOff} />
       </ExpandableSection>
 
-      {/* ── Reset ──────────────────────────── */}
-      <motion.button
-        onClick={onReset}
-        className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl font-medium text-sm cursor-pointer"
-        style={{
-          border: '1px solid var(--border-bright)',
-          color: 'var(--muted)',
-          fontFamily: 'var(--font-dm)',
-        }}
+      {/* ── Expandable: Tanya AI Mentor ────── */}
+      <ExpandableSection
+        label="Tanya AI Mentor"
+        accentColor="#a3e635"
+        delay={0.75}
+      >
+        <VoiceChat result={result} />
+      </ExpandableSection>
+
+      {/* ── Action row: Share + Reset ──────── */}
+      <motion.div
+        className="flex gap-2"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.8 }}
-        whileHover={{ backgroundColor: 'rgba(255,255,255,0.04)', color: 'var(--text)' }}
-        whileTap={{ scale: 0.98 }}
+        transition={{ delay: 0.85 }}
       >
-        <IconRefresh /> Scan Produk Lain
-      </motion.button>
+        <motion.button
+          onClick={handleShare}
+          disabled={sharing}
+          className="flex items-center justify-center gap-2 py-3.5 rounded-xl font-medium text-sm cursor-pointer disabled:opacity-50"
+          style={{
+            width: '52px',
+            flexShrink: 0,
+            border: '1px solid var(--border-bright)',
+            color: 'var(--muted)',
+          }}
+          whileHover={{ backgroundColor: 'rgba(255,255,255,0.04)', color: 'var(--text)' }}
+          whileTap={{ scale: 0.95 }}
+        >
+          {sharing ? (
+            <motion.div
+              className="w-4 h-4 rounded-full border-t-2"
+              style={{ borderColor: '#a3e635' }}
+              animate={{ rotate: 360 }}
+              transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+            />
+          ) : (
+            <IconShare />
+          )}
+        </motion.button>
+
+        <motion.button
+          onClick={onReset}
+          className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl font-medium text-sm cursor-pointer"
+          style={{
+            border: '1px solid var(--border-bright)',
+            color: 'var(--muted)',
+            fontFamily: 'var(--font-dm)',
+          }}
+          whileHover={{ backgroundColor: 'rgba(255,255,255,0.04)', color: 'var(--text)' }}
+          whileTap={{ scale: 0.98 }}
+        >
+          <IconRefresh /> Scan Produk Lain
+        </motion.button>
+      </motion.div>
     </motion.div>
   )
 }

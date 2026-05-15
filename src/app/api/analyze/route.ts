@@ -1,8 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getGeminiModel, SYSTEM_PROMPT, MOCK_RESPONSE } from '@/lib/gemini'
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit'
 import type { AnalysisResult } from '@/types/analysis'
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request)
+  const rl = checkRateLimit(ip, 1)
+  if (!rl.allowed) {
+    const hours = Math.ceil(rl.retryAfterSecs / 3600)
+    return NextResponse.json(
+      { error: `Batas scan tercapai (5 scan / 4 jam). Coba lagi dalam ${hours} jam.`, retryAfterSecs: rl.retryAfterSecs },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSecs), 'X-RateLimit-Remaining': '0' } }
+    )
+  }
+
   try {
     const formData = await request.formData()
     const imageFile = formData.get('image') as File | null

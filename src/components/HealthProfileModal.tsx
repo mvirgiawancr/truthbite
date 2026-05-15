@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useHealthProfile } from '@/store/healthProfile'
+import { useUI } from '@/store/ui'
 import type { AllergenType, DietType } from '@/types/healthProfile'
 import { ALLERGEN_LABEL, DIET_LABEL } from '@/types/healthProfile'
 
@@ -50,6 +51,13 @@ export default function HealthProfileModal({ onClose }: { onClose: () => void })
   const [step, setStep]    = useState(0)
   const [dir, setDir]      = useState(1)
 
+  // Register with UI store so BottomNav auto-hides while modal is open
+  useEffect(() => {
+    const { pushModal, popModal } = useUI.getState()
+    pushModal()
+    return () => popModal()
+  }, [])
+
   const go = (d: number) => { setDir(d); setStep((s) => s + d) }
 
   const handleSave = () => { store.markOnboarded(); onClose() }
@@ -57,9 +65,9 @@ export default function HealthProfileModal({ onClose }: { onClose: () => void })
 
   return (
     <>
-      {/* Backdrop */}
+      {/* Backdrop — z-[60] sits above bottom nav (z-50) */}
       <motion.div
-        className="fixed inset-0 z-40"
+        className="fixed inset-0 z-[60]"
         style={{ background: 'rgba(6,6,9,0.82)', backdropFilter: 'blur(6px)' }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -69,7 +77,7 @@ export default function HealthProfileModal({ onClose }: { onClose: () => void })
 
       {/* Bottom sheet */}
       <motion.div
-        className="fixed bottom-0 left-0 right-0 z-50 rounded-t-[28px]"
+        className="fixed bottom-0 left-0 right-0 z-[70] rounded-t-[28px]"
         style={{ background: '#13131a', border: '1px solid rgba(255,255,255,0.09)', maxHeight: '92dvh', display: 'flex', flexDirection: 'column' }}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
@@ -82,8 +90,8 @@ export default function HealthProfileModal({ onClose }: { onClose: () => void })
           <div className="w-10 h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.14)' }} />
         </div>
 
-        {/* Scrollable body */}
-        <div className="px-5 pt-3 pb-8 overflow-y-auto flex-1">
+        {/* Scrollable body — footer is rendered as a sibling below, so it never gets clipped */}
+        <div className="px-5 pt-3 pb-4 overflow-y-auto flex-1 min-h-0">
           {/* Header */}
           <div className="flex items-start justify-between mb-5">
             <div>
@@ -261,9 +269,18 @@ export default function HealthProfileModal({ onClose }: { onClose: () => void })
               </motion.div>
             </AnimatePresence>
           </div>
+        </div>
 
-          {/* Footer nav */}
-          <div className="flex gap-3 mt-6">
+        {/* Sticky footer nav — outside the scroll area so it's always visible */}
+        <div
+          className="px-5 pt-3 shrink-0"
+          style={{
+            background: '#13131a',
+            borderTop: '1px solid rgba(255,255,255,0.06)',
+            paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 1.25rem))',
+          }}
+        >
+          <div className="flex gap-3">
             {step > 0 && (
               <button
                 onClick={() => go(-1)}

@@ -1,0 +1,38 @@
+{
+  "name": "TruthBite — Honest Shopper AI",
+  "short_name": "TruthBite",
+  "description": "Scan label makanan dan ungkap taktik marketing kotor. Powered by Google Gemini AI.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060609",
+  "theme_color": "#a3e635",
+  "categories": ["health", "food", "utilities"],
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Scan Produk",
+      "url": "/scan",
+      "description": "Scan label makanan baru"
+    },
+    {
+      "name": "Bandingkan Produk",
+      "url": "/compare",
+      "description": "Bandingkan dua produk"
+    }
+  ]
+}
